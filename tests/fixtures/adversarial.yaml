@@ -1,0 +1,177 @@
+# Baysöz Labs <baysozlabs@proton.me> — offline tribunal fixture.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cycle-a
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cycle-b
+  interval: 5m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cycle-b
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cycle-a
+  interval: 5m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: no-gate
+  namespace: flux-system
+spec:
+  interval: 5m
+  prune: true
+  wait: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: consumer
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: no-gate
+  interval: 5m
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: dead-checks
+  namespace: flux-system
+spec:
+  interval: 5m
+  prune: true
+  wait: true
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: web
+      namespace: default
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: dead-checks-consumer
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: dead-checks
+  interval: 5m
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shared-config
+  namespace: default
+  labels:
+    argocd.argoproj.io/instance: legacy-app
+    kustomize.toolkit.fluxcd.io/name: flux-system
+    kustomize.toolkit.fluxcd.io/namespace: flux-system
+data:
+  mode: production
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: payments
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    namespace: payments
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: payments
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    namespace: payments
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: tenants
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - team: alpha
+          - team: beta
+  template:
+    metadata:
+      name: tenant
+    spec:
+      project: default
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: widgets.example.com
+  labels:
+    argocd.argoproj.io/instance: crd-order
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  group: example.com
+  names:
+    kind: Widget
+    plural: widgets
+  scope: Namespaced
+  versions:
+    - name: v1
+      served: true
+      storage: true
+---
+apiVersion: example.com/v1
+kind: Widget
+metadata:
+  name: premature
+  namespace: default
+  labels:
+    argocd.argoproj.io/instance: crd-order
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  size: small
