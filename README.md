@@ -106,7 +106,7 @@ Semantics are grounded in the official Flux and Argo CD documentation; see
 gitopslattice 1.0.0 — Baysöz Labs <baysozlabs@proton.me>
 ```
 
-`gitopslattice --help` (abridged):
+`gitopslattice --help`:
 
 ```text
 usage: gitopslattice [-h] [--format {text,json,sarif}]
@@ -114,12 +114,24 @@ usage: gitopslattice [-h] [--format {text,json,sarif}]
                      [--no-dangling] [--version]
                      [PATH ...]
 
-Offline GitOps reconciliation-graph oracle for Argo CD and Flux. Detects
-dependency cycles, readiness gaps, dual ownership, and sync-order hazards with
-deterministic text, JSON, and SARIF output. Baysöz Labs <baysozlabs@proton.me>
-...
-Maintained by Baysöz Labs <baysozlabs@proton.me> |
-https://github.com/yazilimbaysoz-svg/baysoz-gitopslattice
+Offline GitOps reconciliation-graph oracle for Argo CD and Flux. Detects dependency cycles, readiness gaps, dual ownership, and sync-order hazards with deterministic text, JSON, and SARIF output. Baysöz Labs <baysozlabs@proton.me>
+
+positional arguments:
+  PATH                  YAML file or directory to scan; use '-' to read from
+                        stdin
+
+options:
+  -h, --help            show this help message and exit
+  --format {text,json,sarif}
+                        output format (default: text)
+  --fail-on {critical,high,medium,low,none}
+                        exit non-zero when a finding reaches this severity
+                        (default: high)
+  --no-dangling         disable GITOPS002 dangling dependsOn checks for multi-
+                        repo corpora
+  --version             show program's version number and exit
+
+Maintained by Baysöz Labs <baysozlabs@proton.me> | https://github.com/yazilimbaysoz-svg/baysoz-gitopslattice
 ```
 
 `gitopslattice tests/fixtures/adversarial.yaml --fail-on none`:
